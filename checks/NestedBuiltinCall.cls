@@ -29,8 +29,10 @@
  * of the String class in the target dialect, since it is the one that
  * becomes a message (`strip(linein(f))` is `linein(f)~strip`). The inner
  * call becomes the receiver -- chained too when it is also a String
- * method (`x~strip~translate`), left as a call otherwise. For ooRexx and
- * Executor the test is the running interpreter (''~hasMethod(name)); for
+ * method (`x~strip~translate`), left as a call otherwise. For ooRexx,
+ * Executor and TUTOR the test is the running interpreter
+ * (''~hasMethod(name)): TUTOR's string classes (BYTES, CODEPOINTS, TEXT)
+ * subclass String, so they keep its methods; for
  * OREXX (Object REXX on OS/2/ArcaOS) it is the String class's method list
  * in its reference (REXX.INF, "Methods the String Class Defines"), which
  * has no LOWER or UPPER; for NetRexx, the built-in methods of the REXX
@@ -54,14 +56,14 @@
 ::attribute dialect private
 
 /* appliesTo -- string methods exist only in the object-oriented dialects,
- * so this check runs only when the dialect is ooRexx, OREXX, Executor or
- * NetRexx and was named explicitly (--dialect, or the file's own extproc/shebang)
+ * so this check runs only when the dialect is ooRexx, OREXX, Executor,
+ * TUTOR or NetRexx and was named explicitly (--dialect, or the file's own extproc/shebang)
  * or inferred from ooRexx syntax in the file -- not for a file taken as
  * classic Rexx. The dialect is kept for run, which needs its method list. */
 ::method appliesTo
   use strict arg dialect, explicit
   self~dialect = dialect~lower
-  return explicit & 'oorexx orexx executor netrexx'~caselessWordPos(dialect) > 0
+  return explicit & 'oorexx orexx executor tutor netrexx'~caselessWordPos(dialect) > 0
 
 /* orexxStringMethods -- OREXX's String class methods that have a
  * same-named built-in function (REXX.INF, "Methods the String Class

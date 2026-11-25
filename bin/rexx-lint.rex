@@ -250,8 +250,7 @@ InternalError:
   return findingCount
 
 ParseFailed:
-  cond = condition('O')
-  say file': could not parse ('cond~message')'
+  say file': could not parse ('.DialectParser~reason(condition('O'))')'
   return -1
 
 /* detectDialect -- .ExtprocDialect~detect with a trap: a file it cannot

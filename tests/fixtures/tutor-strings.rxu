@@ -1,0 +1,18 @@
+/* tutor-strings.rxu -- TUTOR (RXU) string suffixes and built-in
+ * functions, linted with the tutor dialect. Parsed in the Rexx Parser's
+ * UNICODE mode, each suffixed literal is one string token; in the default
+ * mode, "abc"Y would be "abc" abutted to the variable Y.
+ * One finding expected from nested-builtin-call (the last line). */
+Options DefaultString TEXT
+Options Coercions Promote
+bell   = "(Bell)"U
+eAcute = "E9"U
+pair   = "(Man)(Bell)"U
+raw    = "abc"Y
+cps    = "Ñandú"P
+gs     = "Ñandú"G
+t      = "Ñandú"t
+Say StringType(t) Length(cps) Length(gs) C2U(eAcute) U2C("U+00E9")
+Say Bytes(raw) Codepoints(raw) Graphemes(raw) Text(raw)
+Say P2N("1F514") N2P("BELL") bell pair
+Say Translate(Strip(t))

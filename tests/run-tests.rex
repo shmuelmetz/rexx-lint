@@ -49,6 +49,15 @@ exit main(argLine)
   failures = failures + assertFindingCountIn(here'fixtures/nested-builtin-call-dialects.rex', .NestedBuiltinCall~new, 'oorexx', 4)
   failures = failures + assertFindingCountIn(here'fixtures/nested-builtin-call-dialects.rex', .NestedBuiltinCall~new, 'orexx', 3)
   failures = failures + assertFindingCountIn(here'fixtures/nested-builtin-call-dialects.rex', .NestedBuiltinCall~new, 'netrexx', 4)
+  /* TUTOR: parsed in the Rexx Parser's UNICODE mode, which adds the TUTOR
+   * built-in functions; in the default mode they are user functions. */
+  failures = failures + assertDialectFindingCount(here'fixtures/tutor-bif-arity.rxu', 'tutor', .BifSignature~new, 2)
+  failures = failures + assertDialectFindingCount(here'fixtures/tutor-bif-arity.rxu', 'oorexx', .BifSignature~new, 0)
+  failures = failures + assertDialectFindingCount(here'fixtures/tutor-strings.rxu', 'tutor', .NestedBuiltinCall~new, 1)
+  /* An invalid U string is a parse failure in tutor, with the parser's
+   * cause, not hidden by a retry in the default mode. */
+  failures = failures + assertParseFails(here'fixtures/tutor-bad-ustring.rxu', 'tutor', ,
+     "Invalid Unicode codepoint 'D800'")
   failures = failures + assertFindingCount(here'fixtures/dialect-mismatch-bad.rex', .DialectMismatch~new, 4)
   failures = failures + assertFindingCount(here'fixtures/dialect-mismatch-good.rex', .DialectMismatch~new, 0)
   failures = failures + assertFindingCount(here'fixtures/boolean-comparison-bad.rex', .BooleanComparison~new, 73)
@@ -155,6 +164,14 @@ exit main(argLine)
      'say 1', '', ,
      '', '', .False, 'none', ,
      '.rex with no comment -- the batch rule is for .cmd only')
+  failures = failures + assertDetect(extprocDir, 'prog.rxu', ,
+     'say "E9"U', '', ,
+     '', 'tutor', .False, 'extension', ,
+     '.rxu with no extproc/shebang -- TUTOR by extension')
+  failures = failures + assertDetect(extprocDir, 'rxu-shebang.tmp', ,
+     '#!/usr/bin/env rxu', '', ,
+     'rxu', 'tutor', .False, 'shebang', ,
+     '#!/usr/bin/env rxu -- TUTOR from the table')
 
   failures = failures + assertUnsupported(extprocDir, 'crexx-shebang.tmp', ,
      '#!/usr/bin/env crexx', '', 'cREXX', 'shebang', ,
@@ -202,6 +219,9 @@ exit main(argLine)
   failures = failures + assertApplies(.NestedBuiltinCall~new, 'regina', .True, .False)
   failures = failures + assertApplies(.NestedBuiltinCall~new, 'orexx', .True, .True)
   failures = failures + assertApplies(.NestedBuiltinCall~new, 'netrexx', .True, .True)
+  failures = failures + assertApplies(.NestedBuiltinCall~new, 'tutor', .True, .True)
+  failures = failures + assertApplies(.StemCountLoop~new, 'tutor', .True, .True)
+  failures = failures + assertApplies(.DialectMismatch~new, 'tutor', .True, .False)
   failures = failures + assertApplies(.StemCountLoop~new, 'executor', .True, .True)
   failures = failures + assertApplies(.StemCountLoop~new, 'tso', .True, .False)
   failures = failures + assertApplies(.BackslashEscape~new, 'netrexx', .True, .False)
@@ -423,6 +443,25 @@ exit main(argLine)
   do d over diagnostics
      say '     'd~format
   end
+  return 1
+
+/* assertParseFails -- parsing file in dialect's mode must raise SYNTAX,
+ * and DialectParser~reason must name the cause (expectText). */
+::routine assertParseFails
+  use strict arg file, dialect, expectText
+
+  signal on syntax name Raised
+  parser = .DialectParser~parse(file, .Nil, dialect)
+  say 'FAIL 'file' ('dialect'): parsed, expected an error'
+  return 1
+
+Raised:
+  reason = .DialectParser~reason(condition('O'))
+  if reason~pos(expectText) > 0 then do
+     say 'ok  'file' ('dialect'): could not parse ('reason')'
+     return 0
+  end
+  say 'FAIL 'file' ('dialect'): expected "'expectText'", got "'reason'"'
   return 1
 
 ::routine assertApplies

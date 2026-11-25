@@ -36,12 +36,12 @@
 ::class StemCountLoop public
 
 /* appliesTo -- the advice (methods, .Array, DO OVER) is ooRexx only, so
- * this check runs only when the dialect is ooRexx or Executor and was
+ * this check runs only when the dialect is ooRexx, Executor or TUTOR and was
  * named explicitly (--dialect, or the file's own extproc/shebang), not
  * for the oorexx fallback used when a file names no interpreter. */
 ::method appliesTo
   use strict arg dialect, explicit
-  return explicit & 'oorexx executor'~caselessWordPos(dialect) > 0
+  return explicit & 'oorexx executor tutor'~caselessWordPos(dialect) > 0
 
 ::method name
   return 'stem-count-loop'

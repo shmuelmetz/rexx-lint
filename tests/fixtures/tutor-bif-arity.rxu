@@ -1,0 +1,6 @@
+/* tutor-bif-arity.rxu -- TUTOR built-in functions called with too few
+ * arguments. Linted as tutor, bif-signature knows TEXT and U2C (each
+ * needs one argument) and gives 2 findings; as ooRexx they are ordinary
+ * function names and give none. */
+Say Text()
+Say U2C()

@@ -1,0 +1,5 @@
+/* tutor-bad-ustring.rxu -- a U string naming a surrogate codepoint, which
+ * TUTOR rejects (Syntax error 22). Linted as tutor it cannot be parsed; it
+ * must not be retried in the default mode, where it would parse as "D800"
+ * abutted to the variable U. */
+say "D800"U

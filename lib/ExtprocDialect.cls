@@ -48,7 +48,7 @@
 ::method dialectTable class
   /* interpreter basename (lowercase, no path, no .exe) -> one of
    * rexx-lint's own --dialect= values (classic/oorexx/regina/zvm/
-   * omvs/tso/netrexx/executor). Not exhaustive -- only names with an
+   * omvs/tso/netrexx/executor/tutor). Not exhaustive -- only names with an
    * actual, specific meaning. */
   table = .Directory~new
   table~put('regina',       'regina')
@@ -60,6 +60,7 @@
   table~put('netrexx',      'nrx')
   table~put('executor',     'rexxexecutor')
   table~put('executor',     'executor')
+  table~put('tutor',        'rxu')
   return table
 
 ::method crexxInterpreters class
@@ -86,6 +87,9 @@
  *   UNSUPPORTED  'cREXX' if the file is a cREXX source the Rexx Parser
  *                cannot read (named by its extproc/shebang interpreter
  *                or, failing that, its .crexx/.crx extension), else ''
+ * With no extproc or shebang line, a .rxu extension gives DIALECT 'tutor'
+ * (SOURCE 'extension'): .rxu is the extension RXU, TUTOR's preprocessor,
+ * reads by default, and no other Rexx uses it.
  *   SOURCE       'extproc', 'shebang', 'extension', 'batch', or 'none'
  * A .cmd file with no extproc line that does not begin with a comment in
  * line one, column one, is a batch file: an OS/2 REXX procedure must start
@@ -142,6 +146,10 @@
      dot = file~lastPos('.')
      ext = ''
      if dot > 0 then ext = file~substr(dot)~lower
+     if ext == '.rxu' then do
+        info~put('tutor',     'DIALECT')
+        info~put('extension', 'SOURCE')
+     end
      if wordPos(ext, '.crexx .crx') > 0 then do
         info~put('cREXX',     'UNSUPPORTED')
         info~put('extension', 'SOURCE')

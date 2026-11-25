@@ -62,7 +62,9 @@ starting with `#` are ignored.
 
 The `--dialect` option selects the target dialect for every file passed on
 that run: `classic`, `oorexx`, `orexx` (IBM Object REXX on OS/2 and
-ArcaOS), `regina`, `zvm`, `omvs`, `tso`, `netrexx`, `executor`.
+ArcaOS), `regina`, `zvm`, `omvs`, `tso`, `netrexx`, `executor`, `tutor`
+(RXU, the Rexx Preprocessor for Unicode in Josep Maria Blasco's Unicode
+Tools Of Rexx, <https://rexx.epbcn.com/TUTOR/>).
 
 Without `--dialect`, each file's own `extproc`/shebang line is consulted
 instead (see `lib/ExtprocDialect.cls`), since a mixed real-world collection
@@ -96,9 +98,13 @@ routinely has files that aren't Rexx at all alongside ones that are:
   No supported dialect accepts one: OREXX does not support Unicode source,
   and Executor, for all its Unicode work, reads source the way ooRexx does
   (its scanner treats 'EF'x as an invalid character, Error 13.1; it
-  neutralizes only a leading `#!`). The warning is therefore given in
-  every dialect.
+  neutralizes only a leading `#!`); RXU, too, reports a BOM in a `.rxu`
+  file as Syntax error 13. The warning is therefore given in every
+  dialect.
   UTF-16/32 files are not handled.
+- A file with no `extproc`/shebang line and a `.rxu` extension is TUTOR
+  (`tutor`): `.rxu` is what RXU reads by default, and no other Rexx uses
+  it. A shebang naming `rxu` does the same.
 - A file naming a recognized Rexx interpreter (`regina`, ...) gets that
   dialect. A file naming an *unrecognized* interpreter whose name still
   contains "rexx" is treated as some Rexx variant this tool just doesn't
@@ -121,9 +127,10 @@ The dialect then decides which checks run:
 
 - `nested-builtin-call` gives object-oriented advice (chained string
   methods), so it runs only when the dialect is `oorexx`, `orexx`,
-  `executor` or `netrexx`: named by `--dialect` or by the file's own `extproc`/shebang,
-  or inferred from ooRexx syntax in the code. `stem-count-loop` (`.Array`
-  with `DO OVER`) runs the same way for `oorexx` and `executor`. Neither
+  `executor`, `tutor` or `netrexx`: named by `--dialect`, by the file's own
+  `extproc`/shebang or by a `.rxu` extension, or inferred from ooRexx
+  syntax in the code. `stem-count-loop` (`.Array` with `DO OVER`) runs the
+  same way for `oorexx`, `executor` and `tutor`. Neither
   runs for a file that names nothing and uses only classic Rexx.
 - `dialect-mismatch` runs only for a file explicitly marked `classic`,
   `regina`, `zvm`, `omvs` or `tso`.
@@ -132,16 +139,27 @@ The dialect then decides which checks run:
 - Every other check runs for every dialect.
 
 The dialect also sets the Rexx Parser's mode (`lib/DialectParser.cls`):
-`zvm`, `tso` and `omvs` files are parsed in its CMS mode, and `executor`
-files in its Executor mode; every other dialect uses the default (ooRexx)
-mode. Those modes accept the NOT spellings the dialects allow beyond
+`zvm`, `tso` and `omvs` files are parsed in its CMS mode, `executor`
+files in its Executor mode, and `tutor` files in its UNICODE mode, which
+reads the TUTOR string suffixes (`"abc"Y`, `"..."P`, `"..."G`, `"..."T`,
+`"E9"U`, `"(Bell)"U`) as single strings -- in the default mode `"abc"Y` is
+`"abc"` abutted to the variable `Y` -- and adds the TUTOR built-in
+functions (`BYTES`, `CODEPOINTS`, `GRAPHEMES`, `TEXT`, `C2U`, `U2C`,
+`N2P`, `P2N`, `STRINGTYPE`, `UNICODE`, `UTF8`, `ENCODE`, `DECODE`), so
+`bif-signature` checks their arguments. Every other dialect uses the
+default (ooRexx) mode. Those modes accept the NOT spellings the dialects allow beyond
 ooRexx's backslash, `'AA'x` and `'AC'x`: the slash in `/=` and `/==`, and
 the NOT sign U+00AC encoded in UTF-8, plus, for Executor, the circumflex
 (`^=`, `^>`, ...). CMS mode rejects ooRexx syntax, so a file that fails to
-parse in its dialect's mode is parsed again in the default mode, where
+parse in CMS mode is parsed again in the default mode, where
 `dialect-mismatch` can report the ooRexx constructs; only if that also
-fails is the file reported as unparseable, with the error from its own
-dialect's mode.
+fails is the file reported as unparseable, with the error from CMS mode.
+The Executor and UNICODE modes accept all of ooRexx, so a failure there is
+reported at once: a retry would hide real errors, such as an invalid
+TUTOR U string (`"D800"U`, a surrogate), which the default mode reads as
+`"D800"` abutted to the variable `U`. A parse failure is reported with
+the parser's specific cause when it gives one, e.g. "Invalid Unicode
+codepoint 'D800'".
 
 **EBCDIC is not supported.** rexx-lint and the Rexx Parser read source
 only in an ASCII-based code page, such as ISO-8859-*, UTF-8 or code page
@@ -186,12 +204,13 @@ logical NOT to `'AA'x` or `'AC'x`.
   else: `address ... with output stem`, or a function such as `SysFileTree`
   that returns its results in a stem. This purely syntactic check can't
   tell those apart from the array-simulation case; see the check class's
-  own docstring. ooRexx only (see "Dialect support").
+  own docstring. ooRexx, Executor and TUTOR only (see "Dialect support").
 - **`nested-builtin-call`** -- flags a built-in function call whose first
   argument is itself an immediate built-in call (`translate(strip(x))`),
   as a candidate for chained-method style (`x~strip~translate`). The outer
-  function must be a String method in the target dialect -- for ooRexx and
-  Executor, as the running interpreter reports; for OREXX, the String
+  function must be a String method in the target dialect -- for ooRexx,
+  Executor and TUTOR (whose string classes subclass String), as the
+  running interpreter reports; for OREXX, the String
   class's methods in its reference (REXX.INF), which has no `LOWER` or
   `UPPER`; for NetRexx, the REXX class's built-in methods (NetRexx 4.02
   Language Reference). The inner call need not be one: `strip(linein(f))`
@@ -199,7 +218,7 @@ logical NOT to `'AA'x` or `'AC'x`.
   For NetRexx the advice is in its own notation (`x.strip.translate`).
   Deliberately narrow: only the immediately-nested case is flagged, not a
   nested call as a later argument or more than one level deep. ooRexx,
-  OREXX, Executor and NetRexx only (see "Dialect support").
+  OREXX, Executor, TUTOR and NetRexx only (see "Dialect support").
 - **`dialect-mismatch`** -- flags ooRexx-only syntax (`~`, `~~`, `[ ]`,
   `::` directives) in a file explicitly marked as a non-ooRexx dialect,
   where it will not run. Environment symbols are not flagged there: in
