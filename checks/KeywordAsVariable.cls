@@ -20,7 +20,13 @@
  * ooRexx OO-directive keywords (CLASS/METHOD/etc., which are never
  * EL.KEYWORD outside of "::" position, so as bare variable names
  * they parse as ordinary EL.SIMPLE_VARIABLE -- also verified
- * directly). Extend as more are found.
+ * directly). CATCH, FINALLY and THROW are ooRexx 5.3 keywords (CATCH
+ * and FINALLY clauses of DO/LOOP/SELECT, the THROW instruction; added
+ * 2026-11-30 from the 5.3.0beta reference). The keyword options of the
+ * instructions (DESCRIPTION, NAME, OVER, VAR, ...) were added the same
+ * day, each a syntax-diagram word in that reference: his rule is that a
+ * variable matching any keyword is bad form even where the parser has no
+ * ambiguity. Extend as more are found.
  */
 
 ::requires 'Diagnostic.cls'
@@ -35,6 +41,13 @@
      'PARSE', 'PROCEDURE', 'PULL', 'PUSH', 'QUEUE', 'RAISE', 'REPLY', -
      'RETURN', 'SAY', 'SELECT', 'SIGNAL', 'THEN', 'TRACE', 'UPPER', -
      'USE', 'WHEN', -
+     'CATCH', 'FINALLY', 'THROW', -
+     'ADDITIONAL', 'APPEND', 'ARGUMENTS', 'ARRAY', 'CASE', 'CASELESS', -
+     'CONTINUE', 'COUNTER', 'DESCRIPTION', 'ENGINEERING', 'EXTERNAL', -
+     'INPUT', 'LABEL', 'LINEIN', 'LOCAL', 'LOWER', 'MESSAGE', -
+     'NAME', 'NORMAL', 'OUTPUT', 'OVER', 'PROPAGATE', 'REPLACE', -
+     'SCIENTIFIC', 'SOURCE', 'STEM', 'STREAM', 'STRICT', 'USING', 'VAR', -
+     'VERSION', -
      'BY', 'FOR', 'FOREVER', 'TO', 'WHILE', 'UNTIL', 'WITH', -
      'ON', 'OFF', 'VALUE', 'CONDITION', 'DIGITS', 'FORM', 'FUZZ', -
      'CLASS', 'METHOD', 'ROUTINE', 'REQUIRES', 'ATTRIBUTE', -
