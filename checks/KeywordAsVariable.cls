@@ -68,8 +68,18 @@
   uses = .Directory~new
   order = .Array~new
   element = parser~firstElement
+  atClauseStart = 1
+  skipClause = 0
   loop until element == .Nil
-     if element < .EL.SIMPLE_VARIABLE | element < .EL.EXPOSED_SIMPLE_VARIABLE then do
+     if element < .EL.END_OF_CLAUSE then do
+        atClauseStart = 1
+        skipClause = 0
+     end
+     else if \element~ignorable, atClauseStart then do
+        atClauseStart = 0
+        skipClause = self~isNewClause(element)
+     end
+     if \skipClause, (element < .EL.SIMPLE_VARIABLE | element < .EL.EXPOSED_SIMPLE_VARIABLE) then do
         matched = self~matchedWord(element~value, words)
         if matched <> .Nil then do
            if ¬first~hasIndex(matched) then do
@@ -88,6 +98,29 @@
      diagnostics~append(self~makeDiagnostic(first[word], word, uses[word]))
   end
   return diagnostics
+
+/* ooRexx 5.3 adds CATCH and FINALLY clauses and the THROW instruction:
+ * a clause that starts with one of these symbols, not followed by an
+ * equal sign or a colon, is that clause (Reference 5.3.0beta, App. C.1).
+ * The Rexx Parser (3c7208c) does not know them yet and reads such a
+ * clause as a command, so its first word and THROW's options come out
+ * as variables. Skip those clauses until the parser recognizes them;
+ * `catch = 1` is still an assignment and still flagged. */
+::method isNewClause private
+  use strict arg element
+
+  if \(element < .EL.SIMPLE_VARIABLE) then return 0
+  if "CATCH FINALLY THROW"~caselessWordPos(element~value) = 0 then return 0
+  nxt = element~next
+  loop while nxt \== .Nil
+     if \nxt~ignorable then leave
+     nxt = nxt~next
+  end
+  if nxt == .Nil then return 1
+  if nxt < .EL.END_OF_CLAUSE then return 1
+  v = nxt~value
+  if v~abbrev('=') | v == ':' then return 0
+  return 1
 
 ::method matchedWord private
   use strict arg symbolValue, words
