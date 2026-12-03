@@ -1,0 +1,5 @@
+# GitHub's language detection (Linguist) reads .cls as Apex; here .cls
+# files are ooRexx class files, and .rxu files are ooRexx too.
+*.cls linguist-language=REXX
+*.rxu linguist-language=REXX
+*.rex linguist-language=REXX
